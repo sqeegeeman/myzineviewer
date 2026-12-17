@@ -533,13 +533,20 @@
      * Top row (rotated 180°): [ p5, p4, p3, p2 ]
      * Bottom row (upright):   [ p6, p7, p8, p1 ]
      */
-    function sliceIntoEightPanels(sourceCanvas) {
+   function sliceIntoEightPanels(sourceCanvas) {
       const cols = 4;
       const rows = 2;
       const panelW = Math.floor(sourceCanvas.width / cols);
       const panelH = Math.floor(sourceCanvas.height / rows);
 
-     const layout = [
+      // Adjust these to crop out neighboring-page slivers (0.015 = 1.5% off each edge)
+      const trimX = panelW * 0.015; // left & right trim per panel
+      const trimY = panelH * 0.0;   // top & bottom trim per panel (increase if needed)
+
+      const cropW = panelW - trimX * 2;
+      const cropH = panelH - trimY * 2;
+
+      const layout = [
         { page: 1, col: 1, row: 1, rotate: false }, // Front cover (bottom, 2nd from left)
         { page: 2, col: 2, row: 1, rotate: false }, // Bottom, 3rd from left
         { page: 3, col: 3, row: 1, rotate: false }, // Bottom, far right
@@ -552,19 +559,25 @@
 
       return layout.map(({ col, row, rotate }) => {
         const out = document.createElement('canvas');
-        out.width = panelW;
-        out.height = panelH;
+        out.width = Math.floor(cropW);
+        out.height = Math.floor(cropH);
         const ctx = out.getContext('2d');
 
         if (rotate) {
-          ctx.translate(panelW, panelH);
+          ctx.translate(out.width, out.height);
           ctx.rotate(Math.PI);
         }
 
         ctx.drawImage(
           sourceCanvas,
-          col * panelW, row * panelH, panelW, panelH,
-          0, 0, panelW, panelH
+          col * panelW + trimX,
+          row * panelH + trimY,
+          cropW,
+          cropH,
+          0,
+          0,
+          out.width,
+          out.height
         );
 
         return {
