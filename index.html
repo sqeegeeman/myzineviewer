@@ -539,15 +539,15 @@
       const panelW = Math.floor(sourceCanvas.width / cols);
       const panelH = Math.floor(sourceCanvas.height / rows);
 
-      const layout = [
-        { page: 1, col: 3, row: 1, rotate: false }, // Front cover
-        { page: 2, col: 3, row: 0, rotate: true  },
-        { page: 3, col: 2, row: 0, rotate: true  },
-        { page: 4, col: 1, row: 0, rotate: true  },
-        { page: 5, col: 0, row: 0, rotate: true  },
-        { page: 6, col: 0, row: 1, rotate: false },
-        { page: 7, col: 1, row: 1, rotate: false },
-        { page: 8, col: 2, row: 1, rotate: false }, // Back cover
+     const layout = [
+        { page: 1, col: 1, row: 1, rotate: false }, // Front cover (bottom, 2nd from left)
+        { page: 2, col: 2, row: 1, rotate: false }, // Bottom, 3rd from left
+        { page: 3, col: 3, row: 1, rotate: false }, // Bottom, far right
+        { page: 4, col: 3, row: 0, rotate: true  }, // Top, far right (upside down)
+        { page: 5, col: 2, row: 0, rotate: true  }, // Top, 3rd from left (upside down)
+        { page: 6, col: 1, row: 0, rotate: true  }, // Top, 2nd from left (upside down)
+        { page: 7, col: 0, row: 0, rotate: true  }, // Top, far left (upside down)
+        { page: 8, col: 0, row: 1, rotate: false }, // Back cover (bottom, far left)
       ];
 
       return layout.map(({ col, row, rotate }) => {
