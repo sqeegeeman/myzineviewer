@@ -47,6 +47,23 @@
       font-family: 'Space Mono', monospace;
     }
 
+    /* Force fake widescreen on portrait mobile */
+    @media (max-width: 768px) and (orientation: portrait) {
+      html {
+        overflow: hidden;
+      }
+      body {
+        width: 100dvh !important;
+        height: 100dvw !important;
+        transform: rotate(90deg);
+        transform-origin: top left;
+        position: fixed;
+        top: 0;
+        left: 100dvw;
+        overflow: hidden;
+      }
+    }
+
     .book-stage {
       perspective: 2200px;
       perspective-origin: 50% 48%;
@@ -56,7 +73,7 @@
       width: 100%;
       height: 100%;
       user-select: none;
-      touch-action: pan-y;
+      touch-action: none;
     }
 
     .book {
@@ -75,10 +92,6 @@
       transform: translateX(25%);
     }
 
-    .book.single-mode {
-      transform: translateX(0) !important;
-    }
-
     .sheet {
       position: absolute;
       top: 0;
@@ -90,11 +103,6 @@
       transition: transform 0.85s cubic-bezier(0.26, 0.08, 0.25, 1);
       cursor: pointer;
       will-change: transform;
-    }
-
-    .book.single-mode .sheet {
-      left: 0;
-      width: 100%;
     }
 
     .sheet.is-dragging {
@@ -188,11 +196,6 @@
     .book.state-closed-back .book-floor-shadow {
       left: 0;
       right: 50%;
-    }
-
-    .book.single-mode .book-floor-shadow {
-      left: 0 !important;
-      right: 0 !important;
     }
 
     .page-img {
@@ -300,12 +303,15 @@
 
     let activeZineIndex = 0;
     let currentSheetIndex = 0;
-    let currentSinglePage = 0;
-    let isSingleMode = false
-    let dragStartX = 0;
+    let isSingleMode = false;
+    let dragStartPos = 0;
     let isDragging = false;
     let dragSheetEl = null;
     let dragDirection = 'next';
+
+    function isFakeLandscape() {
+      return window.innerWidth <= 768 && window.innerHeight > window.innerWidth;
+    }
 
     function renderShelf() {
       zineShelf.innerHTML = '';
@@ -324,28 +330,20 @@
 
     function sizeBook() {
       const stageRect = bookStage.getBoundingClientRect();
-      const maxW = Math.max(240, stageRect.width - 32);
-      const maxH = Math.max(220, stageRect.height - 24);
-      const pageRatio = 0.707;
+      // Swap width & height when rotated 90deg on portrait mobile
+      const rawW = isFakeLandscape() ? stageRect.height : stageRect.width;
+      const rawH = isFakeLandscape() ? stageRect.width : stageRect.height;
 
-      let w, h;
-      if (isSingleMode) {
-        bookEl.classList.add('single-mode');
-        h = maxH;
-        w = h * pageRatio;
-        if (w > maxW) {
-          w = maxW;
-          h = w / pageRatio;
-        }
-      } else {
-        bookEl.classList.remove('single-mode');
-        const spreadRatio = pageRatio * 2;
-        h = maxH;
-        w = h * spreadRatio;
-        if (w > maxW) {
-          w = maxW;
-          h = w / spreadRatio;
-        }
+      const maxW = Math.max(240, rawW - 24);
+      const maxH = Math.max(220, rawH - 16);
+      const pageRatio = 0.707;
+      const spreadRatio = pageRatio * 2;
+
+      let h = maxH;
+      let w = h * spreadRatio;
+      if (w > maxW) {
+        w = maxW;
+        h = w / spreadRatio;
       }
 
       bookEl.style.setProperty('--book-w', `${Math.round(w)}px`);
@@ -379,47 +377,29 @@
     async function loadZine(idx) {
       activeZineIndex = idx;
       currentSheetIndex = 0;
-      currentSinglePage = 0;
       renderShelf();
 
       const zine = ZINES[activeZineIndex];
       const pages = await fetchAndRenderZinePdf(zine);
       bookEl.innerHTML = '<div class="book-floor-shadow"></div>';
 
-      if (isSingleMode) {
-        pages.forEach((p, i) => {
-          const sheet = document.createElement('div');
-          sheet.className = 'sheet';
-          sheet.style.zIndex = pages.length - i;
-          sheet.innerHTML = `
-            <div class="page-face front">
-              <img src="${p.image}" alt="Page ${i + 1}" class="page-img" draggable="false" />
-              <div class="page-shade"></div>
-            </div>
-            <div class="page-face back" style="background:#1c1c1a;"></div>
-          `;
-          attachSheetEvents(sheet);
-          bookEl.appendChild(sheet);
-        });
-      } else {
-        const totalSheets = pages.length / 2;
-        for (let i = 0; i < totalSheets; i++) {
-          const sheet = document.createElement('div');
-          sheet.className = 'sheet';
-          sheet.style.zIndex = totalSheets - i;
-          sheet.innerHTML = `
-            <div class="page-face front">
-              <img src="${pages[i * 2].image}" alt="Page ${i * 2 + 1}" class="page-img" draggable="false" />
-              <div class="page-shade"></div>
-            </div>
-            <div class="page-face back">
-              <img src="${pages[i * 2 + 1].image}" alt="Page ${i * 2 + 2}" class="page-img" draggable="false" />
-              <div class="page-shade"></div>
-            </div>
-          `;
-          attachSheetEvents(sheet);
-          bookEl.appendChild(sheet);
-        }
+      const totalSheets = pages.length / 2;
+      for (let i = 0; i < totalSheets; i++) {
+        const sheet = document.createElement('div');
+        sheet.className = 'sheet';
+        sheet.style.zIndex = totalSheets - i;
+        sheet.innerHTML = `
+          <div class="page-face front">
+            <img src="${pages[i * 2].image}" alt="Page ${i * 2 + 1}" class="page-img" draggable="false" />
+            <div class="page-shade"></div>
+          </div>
+          <div class="page-face back">
+            <img src="${pages[i * 2 + 1].image}" alt="Page ${i * 2 + 2}" class="page-img" draggable="false" />
+            <div class="page-shade"></div>
+          </div>
+        `;
+        attachSheetEvents(sheet);
+        bookEl.appendChild(sheet);
       }
 
       sizeBook();
@@ -430,92 +410,60 @@
       const sheets = Array.from(bookEl.querySelectorAll('.sheet'));
       const total = sheets.length;
 
-      if (isSingleMode) {
-        sheets.forEach((s, i) => {
-          if (i < currentSinglePage) {
-            s.classList.add('flipped');
-            s.style.zIndex = i + 1;
-          } else {
-            s.classList.remove('flipped');
-            s.style.zIndex = total - i;
-          }
-        });
-        bookEl.classList.remove('state-closed-front', 'state-closed-back');
-      } else {
-        sheets.forEach((s, i) => {
-          if (i < currentSheetIndex) {
-            s.classList.add('flipped');
-            s.style.zIndex = i + 1;
-          } else {
-            s.classList.remove('flipped');
-            s.style.zIndex = total - i;
-          }
-        });
-        bookEl.classList.remove('state-closed-front', 'state-closed-back');
-        if (currentSheetIndex === 0) bookEl.classList.add('state-closed-front');
-        else if (currentSheetIndex >= total) bookEl.classList.add('state-closed-back');
-      }
+      sheets.forEach((s, i) => {
+        if (i < currentSheetIndex) {
+          s.classList.add('flipped');
+          s.style.zIndex = i + 1;
+        } else {
+          s.classList.remove('flipped');
+          s.style.zIndex = total - i;
+        }
+      });
+
+      bookEl.classList.remove('state-closed-front', 'state-closed-back');
+      if (currentSheetIndex === 0) bookEl.classList.add('state-closed-front');
+      else if (currentSheetIndex >= total) bookEl.classList.add('state-closed-back');
     }
 
     function flipNext() {
       const total = bookEl.querySelectorAll('.sheet').length;
-      if (isSingleMode) {
-        if (currentSinglePage < total - 1) {
-          currentSinglePage++;
-          updateBookState();
-        }
-      } else {
-        if (currentSheetIndex < total) {
-          currentSheetIndex++;
-          updateBookState();
-        }
+      if (currentSheetIndex < total) {
+        currentSheetIndex++;
+        updateBookState();
       }
     }
 
     function flipPrev() {
-      if (isSingleMode) {
-        if (currentSinglePage > 0) {
-          currentSinglePage--;
-          updateBookState();
-        }
-      } else {
-        if (currentSheetIndex > 0) {
-          currentSheetIndex--;
-          updateBookState();
-        }
+      if (currentSheetIndex > 0) {
+        currentSheetIndex--;
+        updateBookState();
       }
     }
 
     function attachSheetEvents(sheet) {
-      sheet.addEventListener('click', (e) => {
+      sheet.addEventListener('click', () => {
         if (isDragging) return;
-        if (isSingleMode) {
-          const rect = sheet.getBoundingClientRect();
-          if (e.clientX - rect.left < rect.width * 0.35) flipPrev();
-          else flipNext();
-        } else {
-          if (sheet.classList.contains('flipped')) flipPrev();
-          else flipNext();
-        }
+        if (sheet.classList.contains('flipped')) flipPrev();
+        else flipNext();
       });
 
-      const onStart = (clientX) => {
-        dragStartX = clientX;
+      const onStart = (pos) => {
+        dragStartPos = pos;
         isDragging = false;
         dragSheetEl = sheet;
         dragDirection = sheet.classList.contains('flipped') ? 'prev' : 'next';
       };
 
-      const onMove = (clientX) => {
+      const onMove = (pos) => {
         if (!dragSheetEl) return;
-        const dx = clientX - dragStartX;
-        if (Math.abs(dx) > 10) {
+        const delta = pos - dragStartPos;
+        if (Math.abs(delta) > 10) {
           isDragging = true;
           dragSheetEl.classList.add('is-dragging');
           const width = dragSheetEl.offsetWidth || 300;
           const angle = dragDirection === 'next'
-            ? Math.max(-180, Math.min(0, (dx / width) * 180))
-            : Math.max(-180, Math.min(0, -180 + (dx / width) * 180));
+            ? Math.max(-180, Math.min(0, (delta / width) * 180))
+            : Math.max(-180, Math.min(0, -180 + (delta / width) * 180));
           dragSheetEl.style.transform = `rotateY(${angle}deg)`;
           dragSheetEl.style.zIndex = 999;
 
@@ -526,25 +474,31 @@
         }
       };
 
-      const onEnd = (clientX) => {
+      const onEnd = (pos) => {
         if (!dragSheetEl) return;
-        const dx = clientX - dragStartX;
+        const delta = pos - dragStartPos;
         dragSheetEl.classList.remove('is-dragging');
         dragSheetEl.style.transform = '';
         dragSheetEl.querySelectorAll('.page-shade').forEach((sh) => (sh.style.opacity = 0));
 
         if (isDragging) {
-          if (dx < -45) flipNext();
-          else if (dx > 45) flipPrev();
+          if (delta < -45) flipNext();
+          else if (delta > 45) flipPrev();
           else updateBookState();
           setTimeout(() => (isDragging = false), 50);
         }
         dragSheetEl = null;
       };
 
-      sheet.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX), { passive: true });
-      sheet.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX), { passive: true });
-      sheet.addEventListener('touchend', (e) => onEnd(e.changedTouches[0].clientX));
+      sheet.addEventListener('touchstart', (e) => {
+        onStart(isFakeLandscape() ? e.touches[0].clientY : e.touches[0].clientX);
+      }, { passive: true });
+      sheet.addEventListener('touchmove', (e) => {
+        onMove(isFakeLandscape() ? e.touches[0].clientY : e.touches[0].clientX);
+      }, { passive: true });
+      sheet.addEventListener('touchend', (e) => {
+        onEnd(isFakeLandscape() ? e.changedTouches[0].clientY : e.changedTouches[0].clientX);
+      });
     }
 
     window.addEventListener('keydown', (e) => {
