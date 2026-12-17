@@ -582,7 +582,7 @@
 
         return {
           type: 'photo',
-          image: out.toDataURL('image/jpeg', 0.92),
+          image: out.toDataURL('image/png'),
         };
       });
     }
@@ -775,7 +775,7 @@
         for (let p = 1; p <= pdf.numPages; p++) {
           pdfLoaderText.textContent = `Slicing ${zine.title} — sheet ${p} / ${pdf.numPages}`;
           const page = await pdf.getPage(p);
-          const viewport = page.getViewport({ scale: 2.0 * dpr });
+          const viewport = page.getViewport({ scale: 4.0 });
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d');
           canvas.width = viewport.width;
@@ -1124,7 +1124,7 @@
           for (let p = 1; p <= pdf.numPages; p++) {
             pdfLoaderText.textContent = `Slicing sheet ${p} of ${pdf.numPages}...`;
             const page = await pdf.getPage(p);
-            const viewport = page.getViewport({ scale: 2.0 });
+            const viewport = page.getViewport({ scale: 4.0 });
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
             canvas.width = viewport.width;
