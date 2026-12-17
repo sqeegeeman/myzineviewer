@@ -3,24 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>holubec.media — Film Photography Zine Viewer</title>
-  <!-- Tailwind CSS -->
+  <title>holubec.media — Film Photography Zines</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PDF.js for instant PDF rendering into the 3D flipbook -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- Google Fonts: Inter & Instrument Serif / Space Mono for authentic editorial zine vibes -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            serif: ['Instrument Serif', 'serif'],
             mono: ['Space Mono', 'monospace'],
           },
         },
@@ -29,27 +23,12 @@
   </script>
 
   <style>
-    /* =====================================================================
-       CUSTOM 3D FLIPBOOK & PAPER TEXTURE STYLES (DirtyLittleZines aesthetic)
-       ===================================================================== */
     :root {
       --bg-gallery: #121211;
       --bg-surface: #1b1b19;
       --text-primary: #f2f0ec;
-      --text-muted: #9a968e;
-      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.1);
       --book-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.45);
-      --spine-width: 18px;
-      --page-ratio: 0.707; /* A-series / standard zine portrait aspect ratio */
-    }
-
-    html.light {
-      --bg-gallery: #efece6;
-      --bg-surface: #e5e1d8;
-      --text-primary: #1a1917;
-      --text-muted: #69655e;
-      --border-subtle: rgba(0, 0, 0, 0.08);
-      --book-shadow: 0 28px 60px rgba(32, 28, 22, 0.22), 0 8px 20px rgba(32, 28, 22, 0.14);
     }
 
     * {
@@ -65,23 +44,9 @@
       overflow: hidden;
       background-color: var(--bg-gallery);
       color: var(--text-primary);
-      font-family: 'Inter', sans-serif;
-      transition: background-color 0.35s ease, color 0.35s ease;
+      font-family: 'Space Mono', monospace;
     }
 
-    /* Subtle matte grain over the gallery background */
-    .gallery-grain::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.035;
-      z-index: 0;
-      background-image: radial-gradient(currentColor 0.6px, transparent 0.6px);
-      background-size: 4px 4px;
-    }
-
-    /* Stage that holds the 3D zine */
     .book-stage {
       perspective: 2200px;
       perspective-origin: 50% 48%;
@@ -94,24 +59,6 @@
       touch-action: pan-y;
     }
 
-    .book-zoom-wrapper {
-      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-origin: center center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .book-zoom-wrapper.is-zoomed {
-      transform: scale(1.42);
-      cursor: grab;
-    }
-
-    .book-zoom-wrapper.is-zoomed:active {
-      cursor: grabbing;
-    }
-
-    /* The physical booklet container */
     .book {
       position: relative;
       transform-style: preserve-3d;
@@ -120,20 +67,18 @@
       height: var(--book-h, 509px);
     }
 
-    /* Center the cover when closed at front or back */
     .book.state-closed-front {
       transform: translateX(-25%);
     }
+
     .book.state-closed-back {
       transform: translateX(25%);
     }
 
-    /* Single-page mobile mode overrides */
     .book.single-mode {
       transform: translateX(0) !important;
     }
 
-    /* Each physical leaf (front + back) */
     .sheet {
       position: absolute;
       top: 0;
@@ -152,10 +97,6 @@
       width: 100%;
     }
 
-    .sheet.is-turning {
-      transition: transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1);
-    }
-
     .sheet.is-dragging {
       transition: none !important;
     }
@@ -164,7 +105,6 @@
       transform: rotateY(-180deg);
     }
 
-    /* Front and back faces of each sheet */
     .page-face {
       position: absolute;
       inset: 0;
@@ -174,29 +114,16 @@
       -webkit-backface-visibility: hidden;
       overflow: hidden;
       background-color: #f6f4ef;
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
       border-radius: 0 3px 3px 0;
-      transform: translateZ(0.5px); /* separates front from back to stop bleed-through */
+      transform: translateZ(0.5px);
     }
 
     .page-face.back {
-      transform: rotateY(180deg) translateZ(0.5px); /* pushes back face cleanly behind */
+      transform: rotateY(180deg) translateZ(0.5px);
       border-radius: 3px 0 0 3px;
     }
 
-    /* Paper fiber / uncoated matte zine feel */
-    .page-face::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 4;
-      background:
-        linear-gradient(125deg, rgba(255,255,255,0.16) 0%, transparent 45%, rgba(0,0,0,0.04) 100%);
-      mix-blend-mode: soft-light;
-    }
-
-    /* Realistic spine / gutter shadow on right pages (front face) */
     .page-face.front::after {
       content: '';
       position: absolute;
@@ -215,7 +142,6 @@
       );
     }
 
-    /* Realistic spine / gutter shadow on left pages (back face) */
     .page-face.back::after {
       content: '';
       position: absolute;
@@ -234,7 +160,6 @@
       );
     }
 
-    /* Dynamic lighting sweep overlay controlled by JS during flip/drag */
     .page-shade {
       position: absolute;
       inset: 0;
@@ -245,7 +170,6 @@
       transition: opacity 0.25s ease;
     }
 
-    /* Ambient drop shadow under the open spread */
     .book-floor-shadow {
       position: absolute;
       inset: 12px 0 -8px 0;
@@ -253,7 +177,7 @@
       z-index: -1;
       border-radius: 4px;
       box-shadow: var(--book-shadow);
-      transition: left 0.65s cubic-bezier(0.25, 1, 0.5, 1), right 0.65s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease;
+      transition: left 0.65s cubic-bezier(0.25, 1, 0.5, 1), right 0.65s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
     .book.state-closed-front .book-floor-shadow {
@@ -271,28 +195,6 @@
       right: 0 !important;
     }
 
-    /* Subtle page corner curl hint on hover */
-    .corner-hint {
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      width: 44px;
-      height: 44px;
-      z-index: 8;
-      pointer-events: none;
-      background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,0.45) 51%, rgba(0,0,0,0.12) 100%);
-      opacity: 0;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      transform: scale(0.85);
-      transform-origin: bottom right;
-    }
-
-    .sheet:not(.flipped):hover .corner-hint {
-      opacity: 0.9;
-      transform: scale(1);
-    }
-
-    /* Page image fit */
     .page-img {
       width: 100%;
       height: 100%;
@@ -300,21 +202,8 @@
       display: block;
     }
 
-    /* Custom subtle scrollbar for modal */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 999px; }
-
-    /* Dropzone highlight */
-    .drop-active {
-      outline: 2px dashed #eab308;
-      outline-offset: -12px;
-      background-color: rgba(234, 179, 8, 0.06);
-    }
-
-    /* Editorial zine shelf button pill */
     .zine-pill {
-      transition: all 0.22s ease;
+      transition: all 0.2s ease;
     }
     .zine-pill.active {
       background-color: var(--text-primary);
@@ -322,237 +211,59 @@
     }
   </style>
 </head>
-<body class="gallery-grain flex flex-col justify-between relative">
+<body class="flex flex-col relative">
 
-  <!-- =====================================================================
-       TOP HEADER: Brand + Zine Shelf Selector + Theme/Upload Actions
-       ===================================================================== -->
-  <header class="relative z-30 flex items-center justify-between gap-2 px-4 sm:px-6 pt-3 pb-2 border-b" style="border-color: var(--border-subtle); background-color: color-mix(in srgb, var(--bg-gallery) 88%, transparent); backdrop-filter: blur(12px);">
-    <!-- Brand -->
-    <div class="flex items-center gap-2.5 shrink-0">
-      <div class="w-2 h-2 rounded-full bg-amber-500/90"></div>
-      <span class="font-mono text-xs sm:text-sm tracking-tight font-bold">holubec.media</span>
-      <span class="hidden md:inline text-xs font-mono opacity-45">/ zines</span>
-    </div>
-
-    <!-- Zine Selector Shelf -->
-    <nav id="zineShelf" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1 rounded-full border" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">
-      <!-- Populated dynamically from ZINES config -->
-    </nav>
-
-    <!-- Right utility buttons -->
-    <div class="flex items-center gap-1.5 shrink-0">
-      <!-- Upload Local PDF / Images -->
-      <button id="openUploadBtn" title="Load your local PDF or image files" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border hover:opacity-80 transition cursor-pointer" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span class="hidden sm:inline">Load PDF / Images</span>
-      </button>
-      <!-- Light/Dark Mode Toggle -->
-      <button id="themeToggleBtn" title="Toggle gallery light/dark mode" class="p-1.5 rounded-full border hover:opacity-80 transition cursor-pointer" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">
-        <svg id="iconSun" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg id="iconMoon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </button>
-    </div>
+  <!-- Minimal Zine Picker -->
+  <header class="relative z-30 flex items-center justify-center px-4 pt-4 pb-2">
+    <nav id="zineShelf" class="flex items-center gap-1.5 py-1 px-1.5 rounded-full border" style="border-color: var(--border-subtle); background-color: var(--bg-surface);"></nav>
   </header>
 
-  <!-- =====================================================================
-       MAIN 3D BOOK STAGE
-       ===================================================================== -->
-  <main id="dropStage" class="relative z-10 flex-1 flex flex-col items-center justify-center px-3 sm:px-8 py-4 overflow-hidden">
-    <!-- Subtle hint badge above zine -->
-    <div id="zineMetaBanner" class="mb-2 flex items-center gap-2 text-[11px] font-mono opacity-55 tracking-wide">
-      <span id="metaTitle">winter</span>
-      <span>•</span>
-      <span id="metaSubtitle">4 Dúbravka — Film Photography</span>
-    </div>
-
-    <!-- 3D Book Stage -->
+  <!-- 3D Book Stage -->
+  <main class="relative z-10 flex-1 flex items-center justify-center px-3 sm:px-8 py-4 overflow-hidden">
     <div id="bookStage" class="book-stage">
-      <div id="bookZoomWrapper" class="book-zoom-wrapper">
-        <div id="book" class="book state-closed-front">
-          <div class="book-floor-shadow"></div>
-          <!-- Sheets rendered dynamically by JavaScript -->
-        </div>
+      <div id="book" class="book state-closed-front">
+        <div class="book-floor-shadow"></div>
       </div>
     </div>
 
-    <!-- Invisible Drag & Drop overlay notice -->
-    <div id="dropNotice" class="hidden absolute inset-0 z-40 flex items-center justify-center pointer-events-none">
-      <div class="px-6 py-4 rounded-2xl border backdrop-blur-md text-center shadow-2xl" style="background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent); border-color: #eab308;">
-        <p class="font-mono text-sm font-bold text-amber-400">Drop PDF or Images to open in 3D</p>
-        <p class="text-xs opacity-70 mt-1">1-page zine sheets are sliced into 8 pages automatically</p>
-      </div>
-    </div>
-
-    <!-- Loading Spinner for PDF conversion -->
-    <div id="pdfLoader" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div class="px-6 py-5 rounded-2xl border text-center shadow-2xl" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
-        <div class="w-7 h-7 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-        <p id="pdfLoaderText" class="font-mono text-xs">Rendering zine pages...</p>
-      </div>
+    <!-- Subtle Loading Spinner -->
+    <div id="pdfLoader" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/45 backdrop-blur-sm">
+      <div class="w-7 h-7 border-2 border-neutral-200 border-t-transparent rounded-full animate-spin"></div>
     </div>
   </main>
 
-  <!-- =====================================================================
-       BOTTOM FLOATING TOOLBAR (DirtyLittleZines / Adobe Portfolio friendly)
-       ===================================================================== -->
-  <footer class="relative z-30 flex items-center justify-center px-3 pb-3 pt-1">
-    <div class="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-full border shadow-xl" style="background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent); border-color: var(--border-subtle); backdrop-filter: blur(14px);">
-      <!-- Prev -->
-      <button id="prevBtn" title="Previous page (Left Arrow)" class="p-2 rounded-full hover:bg-white/10 transition disabled:opacity-30 cursor-pointer">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>
-
-      <!-- Page Indicator -->
-      <div id="pageIndicator" class="min-w-[82px] text-center font-mono text-[11px] sm:text-xs font-medium select-none">
-        Cover
-      </div>
-
-      <!-- Next -->
-      <button id="nextBtn" title="Next page (Right Arrow)" class="p-2 rounded-full hover:bg-white/10 transition disabled:opacity-30 cursor-pointer">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-
-      <div class="w-px h-4 mx-0.5 opacity-20" style="background-color: var(--text-primary);"></div>
-
-      <!-- Spread vs Single Page Toggle -->
-      <button id="viewModeBtn" title="Toggle Double Spread / Single Page" class="flex items-center gap-1 px-2 py-1.5 rounded-full hover:bg-white/10 transition text-[11px] font-mono cursor-pointer">
-        <svg id="spreadIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="9" height="16" rx="1"/><rect x="13" y="4" width="9" height="16" rx="1"/></svg>
-        <span id="viewModeLabel" class="hidden sm:inline">Spread</span>
-      </button>
-
-      <!-- Zoom Toggle -->
-      <button id="zoomBtn" title="Toggle Zoom" class="p-2 rounded-full hover:bg-white/10 transition cursor-pointer">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-      </button>
-
-      <!-- Fullscreen Toggle -->
-      <button id="fullscreenBtn" title="Fullscreen" class="p-2 rounded-full hover:bg-white/10 transition cursor-pointer">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-      </button>
-
-      <!-- Embed / Share Modal Button -->
-      <button id="embedBtn" title="Get Adobe Portfolio Embed Code" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-white/10 transition text-[11px] font-mono cursor-pointer">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        <span class="hidden sm:inline">Embed</span>
-      </button>
-    </div>
-  </footer>
-
-  <!-- Hidden file input for PDF / Images -->
-  <input id="fileInput" type="file" accept=".pdf,image/*" multiple class="hidden" />
-
-  <!-- =====================================================================
-       MODAL: ADOBE PORTFOLIO EMBED CODE
-       ===================================================================== -->
-  <div id="embedModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
-    <div class="w-full max-w-lg rounded-2xl border p-5 sm:p-6 shadow-2xl" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
-      <div class="flex items-start justify-between mb-4">
-        <div>
-          <h2 class="text-base font-semibold tracking-tight">Embed in Adobe Portfolio</h2>
-          <p class="text-xs opacity-65 mt-0.5">Host this file on GitHub Pages, Netlify, or Vercel, then paste this snippet into an Adobe Portfolio <strong>Embed</strong> module.</p>
-        </div>
-        <button id="closeEmbedBtn" class="p-1.5 rounded-full hover:bg-white/10 cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <label class="block text-[11px] font-mono uppercase tracking-wider opacity-60 mb-1.5">Your Hosted Viewer URL</label>
-      <input id="embedUrlInput" type="text" value="https://sqeegeeman.github.io/myzineviewer/" class="w-full px-3 py-2 rounded-lg text-xs font-mono border mb-3 focus:outline-none focus:ring-1 focus:ring-amber-500" style="background-color: var(--bg-gallery); border-color: var(--border-subtle); color: var(--text-primary);" />
-
-      <label class="block text-[11px] font-mono uppercase tracking-wider opacity-60 mb-1.5">iframe Embed Snippet</label>
-      <textarea id="embedCodeTextarea" readonly rows="5" class="w-full px-3 py-2.5 rounded-lg text-[11px] font-mono border resize-none focus:outline-none" style="background-color: var(--bg-gallery); border-color: var(--border-subtle); color: var(--text-primary);"></textarea>
-
-      <div class="flex items-center justify-between mt-4">
-        <span id="copyConfirmMsg" class="text-xs font-mono text-amber-400 opacity-0 transition-opacity">Copied to clipboard!</span>
-        <button id="copyEmbedBtn" class="px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition hover:opacity-90" style="background-color: var(--text-primary); color: var(--bg-gallery);">
-          Copy Embed Code
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL: LOCAL UPLOAD / CUSTOMIZE INFO
-       ===================================================================== -->
-  <div id="uploadModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
-      <div class="flex items-start justify-between mb-3">
-        <div>
-          <h2 class="text-base font-semibold tracking-tight">Load Your Zine Files</h2>
-          <p class="text-xs opacity-65 mt-0.5">Preview your actual PDFs or page images right inside this 3D flipbook.</p>
-        </div>
-        <button id="closeUploadBtn" class="p-1.5 rounded-full hover:bg-white/10 cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <button id="triggerFileSelectBtn" class="w-full py-8 px-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 hover:bg-white/5 transition cursor-pointer" style="border-color: var(--border-subtle);">
-        <svg class="w-7 h-7 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span class="text-xs font-medium">Click to choose PDF or Images</span>
-        <span class="text-[11px] font-mono opacity-50">e.g. film-photography-LIVING.pdf</span>
-      </button>
-
-      <p class="text-[11px] opacity-60 mt-4 leading-relaxed">
-        <strong>Note:</strong> Single-page PDFs are automatically sliced into an exact 4×2 grid (8 folded zine pages, top row rotated 180°).
-      </p>
-    </div>
-  </div>
-
-  <!-- Subtle Toast Message Box (no alert() ever) -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-mono border shadow-lg opacity-0 pointer-events-none transition-all duration-300" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
-    Loaded
-  </div>
-
-  <!-- =====================================================================
-       JAVASCRIPT: ZINES CONFIG + 8-PANEL SLICER + 3D FLIPBOOK ENGINE
-       ===================================================================== -->
   <script>
-    /**
-     * AUTO-LOADING ZINES CONFIGURATION
-     * Place these PDFs in the exact same folder as index.html.
-     */
     const ZINES = [
-      { id: 'winter',   title: 'winter',   subtitle: '4 Dúbravka',       url: './film-photography-2026-12-10.pdf', pages: null },
-      { id: 'noticing', title: 'noticing', subtitle: 'Film Photography', url: './film-photography-NOTICING.pdf',   pages: null },
-      { id: 'living',   title: 'living',   subtitle: 'Film Photography', url: './film-photography-LIVING.pdf',     pages: null }
+      { id: 'winter',   title: 'winter',   url: './film-photography-2026-12-10.pdf', pages: null },
+      { id: 'noticing', title: 'noticing', url: './film-photography-NOTICING.pdf',   pages: null },
+      { id: 'living',   title: 'living',   url: './film-photography-LIVING.pdf',     pages: null }
     ];
 
-    // Configure PDF.js worker
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // =====================================================================
-    // EXACT 4x2 (8-PANEL) MINI-ZINE SLICER — TRIM + LOSSLESS PNG
-    // =====================================================================
-    /**
-     * Top row (rotated 180°): [ 7, 6, 5, 4 ]
-     * Bottom row (upright):   [ 8, 1, 2, 3 ]
-     */
     function sliceIntoEightPanels(sourceCanvas) {
       const cols = 4;
       const rows = 2;
       const panelW = Math.floor(sourceCanvas.width / cols);
       const panelH = Math.floor(sourceCanvas.height / rows);
 
-      // Adjust these to crop out neighboring-page slivers (0.015 = 1.5% off each edge)
-      const trimX = panelW * 0.015; // left & right trim per panel
-      const trimY = panelH * 0.0;   // top & bottom trim per panel (increase if needed)
-
+      const trimX = panelW * 0.015;
+      const trimY = panelH * 0.0;
       const cropW = panelW - trimX * 2;
       const cropH = panelH - trimY * 2;
 
       const layout = [
-        { page: 1, col: 1, row: 1, rotate: false }, // Front cover (bottom, 2nd from left)
-        { page: 2, col: 2, row: 1, rotate: false }, // Bottom, 3rd from left
-        { page: 3, col: 3, row: 1, rotate: false }, // Bottom, far right
-        { page: 4, col: 3, row: 0, rotate: true  }, // Top, far right (upside down)
-        { page: 5, col: 2, row: 0, rotate: true  }, // Top, 3rd from left (upside down)
-        { page: 6, col: 1, row: 0, rotate: true  }, // Top, 2nd from left (upside down)
-        { page: 7, col: 0, row: 0, rotate: true  }, // Top, far left (upside down)
-        { page: 8, col: 0, row: 1, rotate: false }, // Back cover (bottom, far left)
+        { page: 1, col: 1, row: 1, rotate: false },
+        { page: 2, col: 2, row: 1, rotate: false },
+        { page: 3, col: 3, row: 1, rotate: false },
+        { page: 4, col: 3, row: 0, rotate: true  },
+        { page: 5, col: 2, row: 0, rotate: true  },
+        { page: 6, col: 1, row: 0, rotate: true  },
+        { page: 7, col: 0, row: 0, rotate: true  },
+        { page: 8, col: 0, row: 1, rotate: false },
       ];
 
       return layout.map(({ col, row, rotate }) => {
@@ -578,76 +289,30 @@
           out.height
         );
 
-        return {
-          type: 'photo',
-          image: out.toDataURL('image/png'),
-        };
+        return { image: out.toDataURL('image/png') };
       });
     }
 
-    // =====================================================================
-    // DOM REFERENCES & APP STATE
-    // =====================================================================
     const zineShelf = document.getElementById('zineShelf');
-    const metaTitle = document.getElementById('metaTitle');
-    const metaSubtitle = document.getElementById('metaSubtitle');
     const bookEl = document.getElementById('book');
     const bookStage = document.getElementById('bookStage');
-    const bookZoomWrapper = document.getElementById('bookZoomWrapper');
-    const dropStage = document.getElementById('dropStage');
-    const dropNotice = document.getElementById('dropNotice');
     const pdfLoader = document.getElementById('pdfLoader');
-    const pdfLoaderText = document.getElementById('pdfLoaderText');
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
-    const pageIndicator = document.getElementById('pageIndicator');
-    const viewModeBtn = document.getElementById('viewModeBtn');
-    const viewModeLabel = document.getElementById('viewModeLabel');
-    const zoomBtn = document.getElementById('zoomBtn');
-    const fullscreenBtn = document.getElementById('fullscreenBtn');
-    const themeToggleBtn = document.getElementById('themeToggleBtn');
-    const iconSun = document.getElementById('iconSun');
-    const iconMoon = document.getElementById('iconMoon');
-    const embedBtn = document.getElementById('embedBtn');
-    const embedModal = document.getElementById('embedModal');
-    const closeEmbedBtn = document.getElementById('closeEmbedBtn');
-    const embedUrlInput = document.getElementById('embedUrlInput');
-    const embedCodeTextarea = document.getElementById('embedCodeTextarea');
-    const copyEmbedBtn = document.getElementById('copyEmbedBtn');
-    const copyConfirmMsg = document.getElementById('copyConfirmMsg');
-    const openUploadBtn = document.getElementById('openUploadBtn');
-    const uploadModal = document.getElementById('uploadModal');
-    const closeUploadBtn = document.getElementById('closeUploadBtn');
-    const triggerFileSelectBtn = document.getElementById('triggerFileSelectBtn');
-    const fileInput = document.getElementById('fileInput');
-    const toast = document.getElementById('toast');
 
     let activeZineIndex = 0;
     let currentSheetIndex = 0;
     let currentSinglePage = 0;
     let isSingleMode = window.innerWidth < 640;
-    let isZoomed = false;
     let dragStartX = 0;
     let isDragging = false;
     let dragSheetEl = null;
     let dragDirection = 'next';
-    let toastTimer = null;
-
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.classList.remove('opacity-0', 'pointer-events-none');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0', 'pointer-events-none');
-      }, 2800);
-    }
 
     function renderShelf() {
       zineShelf.innerHTML = '';
       ZINES.forEach((zine, idx) => {
         const btn = document.createElement('button');
-        btn.className = `zine-pill px-3 py-1 rounded-full text-[11px] font-mono whitespace-nowrap cursor-pointer ${
-          idx === activeZineIndex ? 'active font-bold' : 'opacity-70 hover:opacity-100'
+        btn.className = `zine-pill px-3.5 py-1 rounded-full text-[11px] whitespace-nowrap cursor-pointer ${
+          idx === activeZineIndex ? 'active font-bold' : 'opacity-65 hover:opacity-100'
         }`;
         btn.textContent = zine.title;
         btn.addEventListener('click', () => {
@@ -661,12 +326,11 @@
       const stageRect = bookStage.getBoundingClientRect();
       const maxW = Math.max(240, stageRect.width - 32);
       const maxH = Math.max(220, stageRect.height - 24);
-      const pageRatio = 0.707; // standard portrait zine ratio (width / height)
+      const pageRatio = 0.707;
 
       let w, h;
       if (isSingleMode) {
         bookEl.classList.add('single-mode');
-        viewModeLabel.textContent = 'Single';
         h = maxH;
         w = h * pageRatio;
         if (w > maxW) {
@@ -675,7 +339,6 @@
         }
       } else {
         bookEl.classList.remove('single-mode');
-        viewModeLabel.textContent = 'Spread';
         const spreadRatio = pageRatio * 2;
         h = maxH;
         w = h * spreadRatio;
@@ -689,88 +352,14 @@
       bookEl.style.setProperty('--book-h', `${Math.round(h)}px`);
     }
 
-    // =====================================================================
-    // RENDER PAGE HTML (Supports real rendered images OR fallback notes)
-    // =====================================================================
-    function buildPageContent(page, pageNum, totalPages) {
-      if (page.image) {
-        return `<img src="${page.image}" alt="Zine page ${pageNum}" class="page-img" draggable="false" />`;
-      }
-
-      if (page.type === 'fallback') {
-        return `
-          <div class="w-full h-full flex flex-col justify-between p-6 sm:p-8" style="background:${page.bg || '#1e1e1c'}; color:${page.color || '#f2f0ec'};">
-            <div class="text-[10px] font-mono tracking-[0.18em] uppercase opacity-55">PDF PREVIEW NOTICE</div>
-            <div class="my-auto space-y-3">
-              <h2 class="font-serif italic text-3xl sm:text-4xl leading-none">${page.heading}</h2>
-              <p class="text-xs leading-relaxed opacity-80">${page.message}</p>
-              <p class="text-[11px] font-mono opacity-60 pt-1">File: ${page.file}</p>
-            </div>
-            <div class="flex items-center justify-between text-[9px] font-mono opacity-50 border-t border-white/15 pt-2.5">
-              <span>holubec.media</span>
-              <span>Use "Load PDF / Images"</span>
-            </div>
-          </div>`;
-      }
-
-      if (page.type === 'back') {
-        return `
-          <div class="w-full h-full flex flex-col justify-between p-6 sm:p-8" style="background:${page.bg || '#1c1c1a'}; color:${page.color || '#e5e1d8'};">
-            <div class="text-[10px] font-mono tracking-widest uppercase opacity-55">END OF ZINE</div>
-            <div class="my-auto text-center">
-              <p class="font-serif italic text-2xl opacity-90">${page.sub || ''}</p>
-              <p class="font-mono text-[10px] tracking-[0.18em] uppercase mt-2 opacity-50">${page.footer || 'holubec.media'}</p>
-            </div>
-            <div class="flex justify-center">
-              <div class="w-16 h-6 border border-current/25 flex items-center justify-center font-mono text-[9px] opacity-50">
-                ${totalPages}P
-              </div>
-            </div>
-          </div>`;
-      }
-
-      return `<div class="w-full h-full flex items-center justify-center p-6 text-xs font-mono opacity-50" style="background:#f6f4ef;color:#222;">Page ${pageNum}</div>`;
-    }
-
-    // =====================================================================
-    // AUTO-FETCH & RENDER PDF FROM RELATIVE URL (Cached per zine)
-    // =====================================================================
     async function fetchAndRenderZinePdf(zine) {
       if (zine.pages && zine.pages.length) return zine.pages;
-
-      if (window.location.protocol === 'file:') {
-        showToast('Opened via file:// — host folder or use Load PDF');
-        return [
-          {
-            type: 'fallback',
-            image: null,
-            bg: '#1c1c1a',
-            color: '#f2f0ec',
-            heading: zine.title,
-            file: zine.url,
-            message: 'Browsers block auto-loading local PDFs over file:// for security. Upload this folder (index.html + PDFs) to GitHub Pages, or click "Load PDF / Images" above to preview right now.',
-          },
-          {
-            type: 'back',
-            image: null,
-            bg: '#151513',
-            color: '#9a968e',
-            sub: `${zine.title} — ${zine.subtitle}`,
-            footer: 'holubec.media',
-          },
-        ];
-      }
-
       pdfLoader.classList.remove('hidden');
-      pdfLoaderText.textContent = `Loading ${zine.title}...`;
 
       try {
-        if (!window.pdfjsLib) throw new Error('PDF.js not loaded');
         const pdf = await pdfjsLib.getDocument(zine.url).promise;
-        let renderedPages = [];
-
+        const renderedPages = [];
         for (let p = 1; p <= pdf.numPages; p++) {
-          pdfLoaderText.textContent = `Slicing ${zine.title} — sheet ${p} / ${pdf.numPages}`;
           const page = await pdf.getPage(p);
           const viewport = page.getViewport({ scale: 4.0 });
           const canvas = document.createElement('canvas');
@@ -778,43 +367,15 @@
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           await page.render({ canvasContext: ctx, viewport }).promise;
-
-          // Strictly split every PDF sheet into 8 exact panels (4x2)
-          const panels = sliceIntoEightPanels(canvas);
-          renderedPages.push(...panels);
+          renderedPages.push(...sliceIntoEightPanels(canvas));
         }
-
         zine.pages = renderedPages;
         return renderedPages;
-      } catch (err) {
-        showToast(`Could not find ${zine.url}`);
-        return [
-          {
-            type: 'fallback',
-            image: null,
-            bg: '#1c1c1a',
-            color: '#f2f0ec',
-            heading: zine.title,
-            file: zine.url,
-            message: 'Make sure the PDF file is in the exact same folder as index.html with the exact matching filename and capitalization—or use "Load PDF / Images" above to view it locally.',
-          },
-          {
-            type: 'back',
-            image: null,
-            bg: '#151513',
-            color: '#9a968e',
-            sub: `${zine.title} — ${zine.subtitle}`,
-            footer: 'holubec.media',
-          },
-        ];
       } finally {
         pdfLoader.classList.add('hidden');
       }
     }
 
-    // =====================================================================
-    // BUILD 3D SHEETS FOR ACTIVE ZINE
-    // =====================================================================
     async function loadZine(idx) {
       activeZineIndex = idx;
       currentSheetIndex = 0;
@@ -822,55 +383,41 @@
       renderShelf();
 
       const zine = ZINES[activeZineIndex];
-      metaTitle.textContent = zine.title;
-      metaSubtitle.textContent = zine.subtitle;
-
-      const loadedPages = await fetchAndRenderZinePdf(zine);
-      const pages = [...loadedPages];
-      if (pages.length % 2 !== 0) {
-        pages.push({ type: 'back', image: null, bg: '#1e1e1c', color: '#888', sub: '', footer: 'holubec.media' });
-      }
-
+      const pages = await fetchAndRenderZinePdf(zine);
       bookEl.innerHTML = '<div class="book-floor-shadow"></div>';
 
       if (isSingleMode) {
         pages.forEach((p, i) => {
           const sheet = document.createElement('div');
           sheet.className = 'sheet';
-          sheet.dataset.index = i;
           sheet.style.zIndex = pages.length - i;
           sheet.innerHTML = `
             <div class="page-face front">
-              ${buildPageContent(p, i + 1, pages.length)}
+              <img src="${p.image}" alt="Page ${i + 1}" class="page-img" draggable="false" />
               <div class="page-shade"></div>
-              <div class="corner-hint"></div>
             </div>
             <div class="page-face back" style="background:#1c1c1a;"></div>
           `;
-          attachSheetEvents(sheet, i);
+          attachSheetEvents(sheet);
           bookEl.appendChild(sheet);
         });
       } else {
         const totalSheets = pages.length / 2;
         for (let i = 0; i < totalSheets; i++) {
-          const frontPage = pages[i * 2];
-          const backPage = pages[i * 2 + 1];
           const sheet = document.createElement('div');
           sheet.className = 'sheet';
-          sheet.dataset.index = i;
           sheet.style.zIndex = totalSheets - i;
           sheet.innerHTML = `
             <div class="page-face front">
-              ${buildPageContent(frontPage, i * 2 + 1, pages.length)}
+              <img src="${pages[i * 2].image}" alt="Page ${i * 2 + 1}" class="page-img" draggable="false" />
               <div class="page-shade"></div>
-              <div class="corner-hint"></div>
             </div>
             <div class="page-face back">
-              ${buildPageContent(backPage, i * 2 + 2, pages.length)}
+              <img src="${pages[i * 2 + 1].image}" alt="Page ${i * 2 + 2}" class="page-img" draggable="false" />
               <div class="page-shade"></div>
             </div>
           `;
-          attachSheetEvents(sheet, i);
+          attachSheetEvents(sheet);
           bookEl.appendChild(sheet);
         }
       }
@@ -879,18 +426,9 @@
       updateBookState();
     }
 
-    // =====================================================================
-    // FLIPBOOK NAVIGATION & Z-INDEX STACKING
-    // =====================================================================
-    function getTotalSheets() {
-      const sheets = bookEl.querySelectorAll('.sheet');
-      return sheets.length;
-    }
-
     function updateBookState() {
       const sheets = Array.from(bookEl.querySelectorAll('.sheet'));
       const total = sheets.length;
-      const pagesCount = (ZINES[activeZineIndex].pages || []).length || total * 2;
 
       if (isSingleMode) {
         sheets.forEach((s, i) => {
@@ -903,11 +441,6 @@
           }
         });
         bookEl.classList.remove('state-closed-front', 'state-closed-back');
-        prevBtn.disabled = currentSinglePage <= 0;
-        nextBtn.disabled = currentSinglePage >= total - 1;
-        if (currentSinglePage === 0) pageIndicator.textContent = 'Cover';
-        else if (currentSinglePage === total - 1) pageIndicator.textContent = 'Back';
-        else pageIndicator.textContent = `${currentSinglePage + 1} / ${total}`;
       } else {
         sheets.forEach((s, i) => {
           if (i < currentSheetIndex) {
@@ -918,27 +451,14 @@
             s.style.zIndex = total - i;
           }
         });
-
         bookEl.classList.remove('state-closed-front', 'state-closed-back');
-        if (currentSheetIndex === 0) {
-          bookEl.classList.add('state-closed-front');
-          pageIndicator.textContent = 'Cover';
-        } else if (currentSheetIndex >= total) {
-          bookEl.classList.add('state-closed-back');
-          pageIndicator.textContent = 'Back';
-        } else {
-          const leftP = currentSheetIndex * 2;
-          const rightP = Math.min(pagesCount, currentSheetIndex * 2 + 1);
-          pageIndicator.textContent = `${leftP}–${rightP}`;
-        }
-
-        prevBtn.disabled = currentSheetIndex <= 0;
-        nextBtn.disabled = currentSheetIndex >= total;
+        if (currentSheetIndex === 0) bookEl.classList.add('state-closed-front');
+        else if (currentSheetIndex >= total) bookEl.classList.add('state-closed-back');
       }
     }
 
     function flipNext() {
-      const total = getTotalSheets();
+      const total = bookEl.querySelectorAll('.sheet').length;
       if (isSingleMode) {
         if (currentSinglePage < total - 1) {
           currentSinglePage++;
@@ -966,10 +486,7 @@
       }
     }
 
-    // =====================================================================
-    // CLICK + DRAG/SWIPE 3D PAGE-TURNING PHYSICS
-    // =====================================================================
-    function attachSheetEvents(sheet, idx) {
+    function attachSheetEvents(sheet) {
       sheet.addEventListener('click', (e) => {
         if (isDragging) return;
         if (isSingleMode) {
@@ -996,13 +513,9 @@
           isDragging = true;
           dragSheetEl.classList.add('is-dragging');
           const width = dragSheetEl.offsetWidth || 300;
-          let angle = 0;
-
-          if (dragDirection === 'next') {
-            angle = Math.max(-180, Math.min(0, (dx / width) * 180));
-          } else {
-            angle = Math.max(-180, Math.min(0, -180 + (dx / width) * 180));
-          }
+          const angle = dragDirection === 'next'
+            ? Math.max(-180, Math.min(0, (dx / width) * 180))
+            : Math.max(-180, Math.min(0, -180 + (dx / width) * 180));
           dragSheetEl.style.transform = `rotateY(${angle}deg)`;
           dragSheetEl.style.zIndex = 999;
 
@@ -1034,9 +547,7 @@
       sheet.addEventListener('touchend', (e) => onEnd(e.changedTouches[0].clientX));
     }
 
-    // Keyboard navigation
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         flipNext();
@@ -1046,154 +557,8 @@
       }
     });
 
-    // Toolbar actions
-    prevBtn.addEventListener('click', flipPrev);
-    nextBtn.addEventListener('click', flipNext);
-
-    viewModeBtn.addEventListener('click', () => {
-      isSingleMode = !isSingleMode;
-      loadZine(activeZineIndex);
-    });
-
-    zoomBtn.addEventListener('click', () => {
-      isZoomed = !isZoomed;
-      bookZoomWrapper.classList.toggle('is-zoomed', isZoomed);
-    });
-
-    fullscreenBtn.addEventListener('click', () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
-    });
-
-    // Light / Dark gallery toggle
-    themeToggleBtn.addEventListener('click', () => {
-      const html = document.documentElement;
-      const isDark = html.classList.toggle('dark');
-      html.classList.toggle('light', !isDark);
-      iconSun.classList.toggle('hidden', !isDark);
-      iconMoon.classList.toggle('hidden', isDark);
-    });
-
-    // Embed Modal
-    function updateEmbedSnippet() {
-      const url = embedUrlInput.value.trim() || 'https://sqeegeeman.github.io/myzineviewer/';
-      embedCodeTextarea.value = `<div style="position:relative;width:100%;aspect-ratio:16/10;max-height:760px;overflow:hidden;border-radius:12px;">\n  <iframe src="${url}" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allowfullscreen loading="lazy" title="holubec.media Zine Viewer"></iframe>\n</div>`;
-    }
-
-    embedBtn.addEventListener('click', () => {
-      updateEmbedSnippet();
-      embedModal.classList.remove('hidden');
-    });
-    closeEmbedBtn.addEventListener('click', () => embedModal.classList.add('hidden'));
-    embedUrlInput.addEventListener('input', updateEmbedSnippet);
-
-    copyEmbedBtn.addEventListener('click', () => {
-      embedCodeTextarea.select();
-      document.execCommand('copy');
-      copyConfirmMsg.classList.remove('opacity-0');
-      setTimeout(() => copyConfirmMsg.classList.add('opacity-0'), 2200);
-    });
-
-    // Upload Modal
-    openUploadBtn.addEventListener('click', () => uploadModal.classList.remove('hidden'));
-    closeUploadBtn.addEventListener('click', () => uploadModal.classList.add('hidden'));
-    triggerFileSelectBtn.addEventListener('click', () => fileInput.click());
-
-    // =====================================================================
-    // LOCAL PDF & IMAGE IMPORT (Using PDF.js + exact 4x2 slicer)
-    // =====================================================================
-    async function handleFiles(fileList) {
-      const files = Array.from(fileList);
-      if (!files.length) return;
-      uploadModal.classList.add('hidden');
-
-      const pdfFile = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
-
-      if (pdfFile && window.pdfjsLib) {
-        pdfLoader.classList.remove('hidden');
-        try {
-          const arrayBuffer = await pdfFile.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-          const renderedPages = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            pdfLoaderText.textContent = `Slicing sheet ${p} of ${pdf.numPages}...`;
-            const page = await pdf.getPage(p);
-            const viewport = page.getViewport({ scale: 4.0 });
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            await page.render({ canvasContext: ctx, viewport }).promise;
-
-            const panels = sliceIntoEightPanels(canvas);
-            renderedPages.push(...panels);
-          }
-
-          ZINES[activeZineIndex].pages = renderedPages;
-          ZINES[activeZineIndex].subtitle = `Loaded locally • ${pdfFile.name}`;
-          loadZine(activeZineIndex);
-          showToast(`Sliced ${pdfFile.name} into ${renderedPages.length} pages`);
-        } catch (err) {
-          showToast('Could not read PDF file');
-        } finally {
-          pdfLoader.classList.add('hidden');
-        }
-        return;
-      }
-
-      // Otherwise treat as image sequence
-      const imgFiles = files
-        .filter((f) => f.type.startsWith('image/'))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      if (imgFiles.length) {
-        const imagePages = imgFiles.map((file) => ({
-          type: 'photo',
-          image: URL.createObjectURL(file),
-        }));
-        ZINES[activeZineIndex].pages = imagePages;
-        ZINES[activeZineIndex].subtitle = `Loaded ${imgFiles.length} local images`;
-        loadZine(activeZineIndex);
-        showToast(`Loaded ${imgFiles.length} images`);
-      }
-    }
-
-    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
-
-    // Drag & Drop onto the gallery stage
-    ['dragenter', 'dragover'].forEach((evt) => {
-      dropStage.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropStage.classList.add('drop-active');
-        dropNotice.classList.remove('hidden');
-      });
-    });
-
-    ['dragleave', 'drop'].forEach((evt) => {
-      dropStage.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropStage.classList.remove('drop-active');
-        dropNotice.classList.add('hidden');
-      });
-    });
-
-    dropStage.addEventListener('drop', (e) => {
-      if (e.dataTransfer?.files?.length) {
-        handleFiles(e.dataTransfer.files);
-      }
-    });
-
-    // Resize listener for smooth responsiveness in Adobe Portfolio embeds
-    window.addEventListener('resize', () => {
-      sizeBook();
-    });
-
-    // Initialize on load
-    window.addEventListener('load', () => {
-      loadZine(0);
-    });
+    window.addEventListener('resize', sizeBook);
+    window.addEventListener('load', () => loadZine(0));
   </script>
 </body>
 </html>
