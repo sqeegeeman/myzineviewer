@@ -176,10 +176,11 @@
       background-color: #f6f4ef;
       box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
       border-radius: 0 3px 3px 0;
+      transform: translateZ(0.5px); /* separates front from back to stop bleed-through */
     }
 
     .page-face.back {
-      transform: rotateY(180deg);
+      transform: rotateY(180deg) translateZ(0.5px); /* pushes back face cleanly behind */
       border-radius: 3px 0 0 3px;
     }
 
@@ -524,16 +525,13 @@
     }
 
     // =====================================================================
-    // EXACT 4x2 (8-PANEL) MINI-ZINE SLICER — NO AUTO-DETECTION
+    // EXACT 4x2 (8-PANEL) MINI-ZINE SLICER — TRIM + LOSSLESS PNG
     // =====================================================================
     /**
-     * Strictly slices a single PDF page canvas into 8 equal panels (4 cols x 2 rows)
-     * in standard 8-page folded mini-zine order, rotating the top row 180°.
-     *
-     * Top row (rotated 180°): [ p5, p4, p3, p2 ]
-     * Bottom row (upright):   [ p6, p7, p8, p1 ]
+     * Top row (rotated 180°): [ 7, 6, 5, 4 ]
+     * Bottom row (upright):   [ 8, 1, 2, 3 ]
      */
-   function sliceIntoEightPanels(sourceCanvas) {
+    function sliceIntoEightPanels(sourceCanvas) {
       const cols = 4;
       const rows = 2;
       const panelW = Math.floor(sourceCanvas.width / cols);
@@ -770,7 +768,6 @@
         if (!window.pdfjsLib) throw new Error('PDF.js not loaded');
         const pdf = await pdfjsLib.getDocument(zine.url).promise;
         let renderedPages = [];
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         for (let p = 1; p <= pdf.numPages; p++) {
           pdfLoaderText.textContent = `Slicing ${zine.title} — sheet ${p} / ${pdf.numPages}`;
